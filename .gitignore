@@ -224,3 +224,6 @@ __marimo__/
 
 # Exported PocketAI notes (personal data)
 PocketNotes/
+
+# Webhook receiver logs
+logs/

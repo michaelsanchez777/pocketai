@@ -40,6 +40,42 @@ POCKET_NOTES_DIR=G:/My Drive/MyNotes
 POCKET_NOTES_DIR=G:/.shortcut-targets-by-id/<folder-id>/<folder-name>
 ```
 
+## Automatic export with a webhook
+
+Pocket can call a webhook when a recording is summarized. The receiver in `pocket_export/webhook.py` handles the call: it fetches that recording and writes its note and the notebook index straight away. It runs on this PC, and [ngrok](https://ngrok.com) gives it a public HTTPS address.
+
+```
+Pocket --POST--> https://<NGROK_DOMAIN>/pocket-webhook --ngrok--> localhost:8787 --> notes folder (Google Drive)
+```
+
+- **Events:** `summary.completed` and the later summary, action-item, transcript and speaker-name events create or refresh the note. `recording.deleted` removes it. All other events are acknowledged and ignored.
+- **Security:** each request's `X-HeyPocket-Signature` (HMAC-SHA256 of `timestamp.body`) is checked against `POCKET_WEBHOOK_SECRET`. Requests more than 5 minutes old are rejected. The server listens only on `127.0.0.1`.
+- **Missed events:** Pocket never re-sends a failed delivery. To make up for that, the receiver runs an incremental sync of the last 7 days when it starts and then every hour. Recordings made while the PC was off are picked up the next time it starts.
+
+### One-time setup
+
+1. Install ngrok, then connect it to your free account (https://dashboard.ngrok.com):
+   ```powershell
+   winget install ngrok.ngrok
+   ngrok config add-authtoken <your-token>
+   ```
+   In the ngrok dashboard, open **Domains** and claim your free static domain. Put it in `.env` as `NGROK_DOMAIN=...`.
+2. In the Pocket app, open **Integrations → Webhooks** and add `https://<NGROK_DOMAIN>/pocket-webhook`. Pocket shows the signing secret only once, so copy it into `.env` as `POCKET_WEBHOOK_SECRET=...` straight away.
+3. Start the receiver now and at every login:
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File scripts\install-autostart.ps1 -StartNow
+   ```
+
+### Day to day
+
+| Task | Command |
+|---|---|
+| Start / stop by hand | `scripts\start-webhook.ps1` / `scripts\stop-webhook.ps1` |
+| Check the tunnel | open `https://<NGROK_DOMAIN>/health` |
+| Logs | `logs\webhook.log`, `logs\ngrok.log` |
+| Simulate a webhook | `.venv\Scripts\python scripts\send-test-webhook.py <recording-id>` |
+| Remove auto-start | `scripts\uninstall-autostart.ps1` |
+
 ## Output
 
 ```
@@ -55,5 +91,5 @@ Each note file has YAML front matter (id, title, date, duration, tags, summary),
 
 ```powershell
 pip install pytest
-python -m pytest tests
+python -m pytest
 ```
