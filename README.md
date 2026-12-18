@@ -21,7 +21,7 @@ python -m pocket_export --out D:\Notes --force
 
 | Option | Meaning |
 |---|---|
-| `--out DIR` | Output folder (default `PocketNotes`) |
+| `--out DIR` | Output folder (default `POCKET_NOTES_DIR` from `.env`, else `PocketNotes`) |
 | `--since / --until YYYY-MM-DD` | Date range filter (UTC dates) |
 | `--limit N` | Process at most N recordings |
 | `--force` | Re-download notes that have not changed |
@@ -29,6 +29,16 @@ python -m pocket_export --out D:\Notes --force
 | `-v` | Verbose logging |
 
 Runs are incremental. `state.json` records each recording's `updated_at`, so only new or changed notes are downloaded again.
+
+## Saving to Google Drive
+
+Install [Google Drive for Desktop](https://www.google.com/drive/download/), then set `POCKET_NOTES_DIR` in `.env` to a folder on the Drive drive. Files written there sync to Drive automatically:
+
+```
+POCKET_NOTES_DIR=G:/My Drive/MyNotes
+# A folder shared with you, by its ID from the Drive URL:
+POCKET_NOTES_DIR=G:/.shortcut-targets-by-id/<folder-id>/<folder-name>
+```
 
 ## Output
 
