@@ -17,7 +17,11 @@ RECORDING = {
         "sum_1": {"v2": {
             "summary": {"title": "Q3 planning", "markdown": "## Overview\n- Budget approved\n- Hiring two engineers",
                         "bulletPoints": ["Budget approved"]},
-            "actionItems": [{"title": "Send budget to finance"}, "Post job listing"],
+            "actionItems": {"version": "3", "message": None, "actions": [
+                {"label": "Send budget to finance", "isCompleted": False,
+                 "dueDate": "2027-01-10T00:00:00Z", "assignee": "Alex"},
+                {"label": "Post job listing", "isCompleted": True, "dueDate": None, "assignee": ""},
+            ]},
         }}
     },
     "transcript": {"segments": [
@@ -34,7 +38,9 @@ def test_build_note_fields():
     assert note.title == "Weekly sync: Q3 planning"
     assert note.recorded_at == datetime(2026, 12, 15, 17, 30, tzinfo=timezone.utc)
     assert "Budget approved" in note.summary_md
-    assert note.action_items == ["Send budget to finance", "Post job listing"]
+    assert [a.text for a in note.action_items] == ["Send budget to finance", "Post job listing"]
+    assert [a.done for a in note.action_items] == [False, True]
+    assert note.action_items[0].assignee == "Alex"
     assert [l.speaker for l in note.transcript] == ["Alex", "B"]
     assert note.tags == ["work"]
 
@@ -42,7 +48,7 @@ def test_build_note_fields():
 def test_summary_shapes():
     assert extract_summary(None) == ("", [], "")
     md, actions, _ = extract_summary([{"summary": "plain text", "action_items": ["x"]}])
-    assert md == "plain text" and actions == ["x"]
+    assert md == "plain text" and [a.text for a in actions] == ["x"]
     md, _, _ = extract_summary({"v2": {"summary": {"bulletPoints": ["a", "b"]}}})
     assert md == "- a\n- b"
 
@@ -60,6 +66,9 @@ def test_write_note_and_index(tmp_path):
     text = path.read_text(encoding="utf-8")
     assert "## Summary" in text and "## Action items" in text and "## Transcript" in text
     assert "[01:05] **B:** Budget is approved." in text
+    assert "- [ ] Send budget to finance _(due 2027-01-10, Alex)_" in text
+    assert "- [x] Post job listing" in text
+    assert "- [ ] 3" not in text  # metadata must not leak in as an action item
 
     fm = read_front_matter(path)
     assert fm["title"] == note.title and fm["tags"] == ["work"]

@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 import re
 import unicodedata
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 
 from .notes import Note
@@ -82,7 +82,14 @@ def render_note(note: Note) -> str:
 
     if note.action_items:
         lines += ["## Action items", ""]
-        lines += [f"- [ ] {item}" for item in note.action_items]
+        for item in note.action_items:
+            extra = []
+            if item.due:
+                extra.append(f"due {item.due.astimezone(timezone.utc):%Y-%m-%d}")  # dates come as UTC midnight
+            if item.assignee:
+                extra.append(item.assignee)
+            suffix = f" _({', '.join(extra)})_" if extra else ""
+            lines.append(f"- [{'x' if item.done else ' '}] {item.text}{suffix}")
         lines.append("")
 
     lines += ["## Transcript", ""]
